@@ -1,0 +1,53 @@
+
+================================================================
+1. Key distribution across 3 nodes (10,000 keys)
+================================================================
+  127.0.0.1:11211   3426 keys  (34.3 %)
+  127.0.0.1:11212   3119 keys  (31.2 %)
+  127.0.0.1:11213   3455 keys  (34.5 %)
+
+================================================================
+2. Adding a 4th node: how many of 10,000 keys move?
+================================================================
+  Consistent hashing :  2782 keys moved (27.8 %)   ideal = 25 %
+  Modulo hashing     :  7517 keys moved (75.2 %)
+
+================================================================
+3. Latency of a single read (50 samples each)
+================================================================
+  Cache miss (database): median  51.37 ms
+  Cache hit  (memcached): median   0.14 ms
+  A hit is 366x faster
+
+================================================================
+4. 1,000 requests, 200 products, skewed popularity
+================================================================
+  Without cache :  50.45 s   (1000 database queries)
+  With cache    :   8.74 s   (170 database queries, 830 cache hits)
+  Hit ratio 83.0%   speed-up 5.8x
+  Per node during this run (from each server's STATS):
+    127.0.0.1:11211: items= 64  hits= 393  misses= 64  evictions=0
+    127.0.0.1:11212: items= 50  hits= 156  misses= 50  evictions=0
+    127.0.0.1:11213: items= 56  hits= 281  misses= 56  evictions=0
+
+================================================================
+5. Cache stampede: 50 simultaneous requests for one missing key
+================================================================
+  no protection      : 50 database queries
+  with ADD-based lock:  1 database queries
+
+================================================================
+6. Node failure: stop 127.0.0.1:11212 while serving requests
+================================================================
+  Keys per node before failure: 11211=70, 11212=61, 11213=69
+  Pass 1 (cold cache)        hits=  0  misses=200  db_queries=200  time=10.20 s
+  Pass 2 (warm cache)        hits=200  misses=  0  db_queries=  0  time= 0.01 s
+node 11212 stopped
+  [WARNING] server 127.0.0.1:11212 marked DOWN (); its keys are re-routed
+  Pass 3 (node 11212 down)   hits=139  misses= 61  db_queries= 61  time= 3.11 s
+  Pass 4 (re-cached)         hits=200  misses=  0  db_queries=  0  time= 0.01 s
+  Ring now: ['127.0.0.1:11211', '127.0.0.1:11213']
+node 11212 started (64 MB)
+  [WARNING] server 127.0.0.1:11212 is back UP and rejoined the ring
+  Pass 5 (node 11212 back)   hits=139  misses= 61  db_queries= 61  time= 3.11 s
+  Ring now: ['127.0.0.1:11211', '127.0.0.1:11212', '127.0.0.1:11213']

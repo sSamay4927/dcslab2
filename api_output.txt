@@ -1,0 +1,18 @@
+$ curl http://127.0.0.1:5000/products/42
+{"cache_node":"127.0.0.1:11212","elapsed_ms":52.27,"product":{"category":"Audio","id":42,"name":"Product 42","price":3999,"stock":27},"source":"database"}
+
+$ curl http://127.0.0.1:5000/products/42
+{"cache_node":"127.0.0.1:11212","elapsed_ms":0.21,"product":{"category":"Audio","id":42,"name":"Product 42","price":3999,"stock":27},"source":"cache"}
+
+$ curl -X PUT -H 'Content-Type: application/json' -d '{"price": 2099}' http://127.0.0.1:5000/products/42/price
+{"cache":"invalidated","price":2099,"product_id":42,"updated":true}
+
+$ curl http://127.0.0.1:5000/products/42
+{"cache_node":"127.0.0.1:11212","elapsed_ms":51.06,"product":{"category":"Audio","id":42,"name":"Product 42","price":2099,"stock":27},"source":"database"}
+
+$ curl http://127.0.0.1:5000/products/42
+{"cache_node":"127.0.0.1:11212","elapsed_ms":0.28,"product":{"category":"Audio","id":42,"name":"Product 42","price":2099,"stock":27},"source":"cache"}
+
+$ curl http://127.0.0.1:5000/cluster/route/product:42
+{"key":"product:42","server":"127.0.0.1:11212"}
+
